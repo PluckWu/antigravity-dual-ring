@@ -1,0 +1,14 @@
+{
+  "name": "dual-ring-monitor",
+  "displayName": "Dual Ring Monitor",
+  "version": "1.0.0",
+  "description": "Minimal top-right green quota ring and monochrome context window ring for Antigravity conversations.",
+  "logo": "assets/logo.svg",
+  "homepage": "https://github.com/PluckWu/antigravity-dual-ring",
+  "repository": "https://github.com/PluckWu/antigravity-dual-ring",
+  "suggestedPrompts": [
+    "Check my current 5-hour and weekly quota pools",
+    "Show context window remaining for this conversation",
+    "Verify Dual Ring Monitor status"
+  ]
+}

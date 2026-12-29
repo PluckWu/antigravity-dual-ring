@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "host": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/host.mjs"
+      ],
+      "env": {
+        "DUAL_RING_PLUGIN_DATA": "${PLUGIN_DATA}"
+      }
+    }
+  }
+}
