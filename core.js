@@ -482,13 +482,7 @@
       const bWk = buildBucketDisplay(b.bucketWeekly, 'weekly', nowMs);
       if (!b5h && !bWk) continue;
 
-      const availableBuckets = [b5h, bWk].filter(Boolean);
-      let primaryBucket = availableBuckets[0];
-      for (const cand of availableBuckets) {
-        if (cand.remainingFraction < primaryBucket.remainingFraction - 1e-6) {
-          primaryBucket = cand;
-        }
-      }
+      const primaryBucket = b5h || bWk;
 
       pools.push({
         poolKey: b.poolKey,
@@ -528,7 +522,8 @@
       pools,
       activePool: activePool || null,
       ringFraction: activePool ? activePool.remainingFraction : null,
-      ringPercentText: activePool ? activePool.percentText : '—'
+      ringPercentText: activePool ? activePool.percentText : '—',
+      ringWindowKey: activePool?.primaryBucket?.windowKey || null
     };
   }
 

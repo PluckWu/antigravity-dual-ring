@@ -416,6 +416,10 @@
     .dr-wrap {
       --dr-green: #16a34a;
       --dr-green-track: rgba(22, 163, 74, 0.20);
+      --dr-yellow: #ca8a04;
+      --dr-yellow-track: rgba(202, 138, 4, 0.22);
+      --dr-red: #dc2626;
+      --dr-red-track: rgba(220, 38, 38, 0.22);
       --dr-mono: #18181b;
       --dr-mono-track: rgba(24, 24, 27, 0.17);
       --dr-hover-bg: rgba(0, 0, 0, 0.06);
@@ -436,6 +440,10 @@
     .dr-wrap[data-theme="dark"] {
       --dr-green: #22c55e;
       --dr-green-track: rgba(34, 197, 94, 0.22);
+      --dr-yellow: #eab308;
+      --dr-yellow-track: rgba(234, 179, 8, 0.24);
+      --dr-red: #ef4444;
+      --dr-red-track: rgba(239, 68, 68, 0.24);
       --dr-mono: #f4f4f5;
       --dr-mono-track: rgba(244, 244, 245, 0.20);
       --dr-hover-bg: rgba(255, 255, 255, 0.08);
@@ -486,10 +494,23 @@
     }
     .dr-track--quota {
       stroke: var(--dr-green-track);
+      transition: stroke 0.24s ease;
     }
     .dr-arc--quota {
       stroke: var(--dr-green);
-      transition: stroke-dashoffset 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: stroke-dashoffset 0.28s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.24s ease;
+    }
+    .dr-btn[data-quota-level="warn"] .dr-track--quota {
+      stroke: var(--dr-yellow-track);
+    }
+    .dr-btn[data-quota-level="warn"] .dr-arc--quota {
+      stroke: var(--dr-yellow);
+    }
+    .dr-btn[data-quota-level="danger"] .dr-track--quota {
+      stroke: var(--dr-red-track);
+    }
+    .dr-btn[data-quota-level="danger"] .dr-arc--quota {
+      stroke: var(--dr-red);
     }
     .dr-track--ctx {
       stroke: var(--dr-mono-track);
@@ -548,6 +569,8 @@
       flex: 0 0 auto;
     }
     .dr-dot--green { background: var(--dr-green); }
+    .dr-dot--warn { background: var(--dr-yellow); }
+    .dr-dot--danger { background: var(--dr-red); }
     .dr-dot--mono { background: var(--dr-mono); }
     .dr-sub {
       font-size: 11px;
@@ -836,6 +859,14 @@
     return { quotaView, ctxView, effectiveModel };
   }
 
+  function resolveQuotaLevel(fraction) {
+    if (fraction === null || fraction === undefined || !Number.isFinite(Number(fraction))) return 'ok';
+    const f = Number(fraction);
+    if (f < 0.2) return 'danger';
+    if (f < 0.5) return 'warn';
+    return 'ok';
+  }
+
   function renderBucketRowHtml(bucket, fallbackLabel) {
     if (!bucket) return '';
     const resetPart = bucket.hasResetTime
@@ -885,10 +916,12 @@
         </div>`;
       }).join('');
 
+      const quotaLevel = resolveQuotaLevel(quotaView.ringFraction);
+      const dotClass = quotaLevel === 'danger' ? 'dr-dot--danger' : (quotaLevel === 'warn' ? 'dr-dot--warn' : 'dr-dot--green');
       const subLabel = effectiveModel ? effectiveModel : (quotaView.activePool?.title || tzLabel);
       mount.popover.innerHTML = `
         <div class="dr-head">
-          <span class="dr-title"><span class="dr-dot dr-dot--green"></span>配额余量</span>
+          <span class="dr-title"><span class="dr-dot ${dotClass}"></span>配额余量</span>
           <span class="dr-sub" title="${escapeHtml(subLabel)}">${escapeHtml(subLabel)}</span>
         </div>
         <div class="dr-pools">${poolsHtml}</div>
@@ -918,7 +951,7 @@
       const remPctWidth = ctxView.remainingFraction !== null
         ? `${(core.clamp(ctxView.remainingFraction, 0, 1) * 100).toFixed(1)}%`
         : '0%';
-      const sourceNote = ctxView.isEstimated ? '含估算上限/用量 (≈)' : '客户端报告预算';
+      const sourceNote = ctxView.isEstimated ? '含估算上限/用量 (≈)' : '';
       mount.popover.innerHTML = `
         <div class="dr-head">
           <span class="dr-title"><span class="dr-dot dr-dot--mono"></span>上下文窗口剩余</span>
@@ -931,7 +964,7 @@
         <div class="dr-bar"><div class="dr-bar-fill" style="width:${remPctWidth}"></div></div>
         <div class="dr-foot">
           <span>${escapeHtml(ctxView.exactSummaryText || '')}</span>
-          <span>${escapeHtml(sourceNote)}</span>
+          ${sourceNote ? `<span>${escapeHtml(sourceNote)}</span>` : ''}
         </div>
       `;
     }
@@ -958,11 +991,13 @@
     updateArc(mount.quotaBtn, mount.quotaArc, quotaView.ringFraction, state.quotaLoading && !quotaView.hasData);
     updateArc(mount.ctxBtn, mount.ctxArc, ctxView.remainingFraction, false);
 
+    mount.quotaBtn.setAttribute('data-quota-level', resolveQuotaLevel(quotaView.ringFraction));
+    const quotaWindowLabel = quotaView.ringWindowKey === '5h' ? '5 小时配额剩余' : '配额剩余';
     mount.quotaBtn.setAttribute(
       'aria-label',
       quotaView.hasData
-        ? `配额剩余 ${quotaView.ringPercentText} (${quotaView.activePool?.title || ''})`
-        : '配额剩余 —'
+        ? `${quotaWindowLabel} ${quotaView.ringPercentText} (${quotaView.activePool?.title || ''})`
+        : '5 小时配额剩余 —'
     );
     mount.ctxBtn.setAttribute(
       'aria-label',
